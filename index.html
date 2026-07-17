@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GDS Product Team</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --brand: #1F3A8C; --accent: #4A90D9; --accent-light: #EBF3FB;
+  --bg: #f0f4fa; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-2: #6b7280; --text-3: #9ca3af;
+  --radius: 10px; --shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:var(--brand);color:white;display:flex;align-items:center;height:56px;padding:0 20px;box-shadow:0 2px 12px rgba(0,0,0,0.2)}
+.nav-logo{font-size:14px;font-weight:700;margin-right:24px;white-space:nowrap;flex-shrink:0}
+.nav-logo span{opacity:.55;font-weight:400;margin-left:5px;font-size:12px}
+.nav-links{display:flex;gap:1px;flex:1;flex-wrap:nowrap}
+.nav-link{padding:5px 11px;border-radius:5px;border:none;background:transparent;color:rgba(255,255,255,.7);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap}
+.nav-link:hover{background:rgba(255,255,255,.12);color:white}
+.nav-link.active{background:rgba(255,255,255,.2);color:white}
+.nav-right{flex-shrink:0;margin-left:12px}
+.btn-load{padding:5px 12px;border-radius:5px;border:1px solid rgba(255,255,255,.3);background:transparent;color:rgba(255,255,255,.9);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-load:hover{background:rgba(255,255,255,.15)}
+
+/* UPLOAD */
+#upload-screen{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px}
+.upload-icon{font-size:48px;margin-bottom:20px}
+#upload-screen h1{font-size:28px;font-weight:700;color:var(--brand);margin-bottom:10px}
+#upload-screen p{color:var(--text-2);max-width:420px;margin-bottom:28px;font-size:15px}
+.btn-primary{display:inline-block;padding:12px 28px;background:var(--brand);color:white;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:background .15s}
+.btn-primary:hover{background:#16306e}
+.upload-hint{margin-top:16px;font-size:12px;color:var(--text-3)}
+
+/* LAYOUT */
+#main{display:none}
+.page{display:none;min-height:calc(100vh - 56px)}
+.page.active{display:block}
+.container{max-width:1140px;margin:0 auto;padding:28px 22px}
+.page-hero{background:var(--brand);color:white;padding:36px 22px}
+.page-hero-inner{max-width:1140px;margin:0 auto}
+.page-hero h1{font-size:24px;font-weight:700;margin-bottom:5px}
+.page-hero p{opacity:.72;font-size:13px;max-width:580px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:14px}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-3);font-size:14px}
+
+/* HOME */
+.home-desc{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:24px 28px;margin-bottom:24px;font-size:14px;line-height:1.75;color:#374151}
+.dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:32px}
+.dir-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:20px;cursor:pointer;transition:all .15s;border-top:3px solid var(--accent)}
+.dir-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.dir-icon{font-size:22px;margin-bottom:10px}
+.dir-title{font-size:14px;font-weight:600;color:var(--brand);margin-bottom:5px}
+.dir-desc{font-size:12px;color:var(--text-2);line-height:1.5}
+.faq-list{display:flex;flex-direction:column;gap:8px}
+.faq-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.faq-q{width:100%;text-align:left;padding:14px 18px;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:var(--text);display:flex;justify-content:space-between;align-items:center}
+.faq-q:hover{background:#fafafa}
+.faq-q .arr{color:var(--text-3);font-size:11px;transition:transform .2s}
+.faq-q.open .arr{transform:rotate(180deg)}
+.faq-a{display:none;padding:14px 18px;font-size:13px;color:var(--text-2);line-height:1.65;border-top:1px solid var(--border)}
+.faq-a.open{display:block}
+
+/* TEAM */
+.team-controls{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.search-input{flex:1;min-width:200px;padding:8px 13px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text);background:var(--surface)}
+.search-input:focus{outline:none;border-color:var(--accent)}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.person-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;transition:box-shadow .15s}
+.person-card:hover{box-shadow:var(--shadow)}
+.person-card.hidden{display:none}
+.person-hdr{padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start}
+.person-name{font-size:14px;font-weight:700;color:var(--brand)}
+.person-role{font-size:11px;color:var(--text-2);margin-top:2px}
+.person-loc{font-size:11px;color:var(--text-3);margin-top:1px}
+.dessert-tag{font-size:11px;padding:3px 8px;background:#fef9c3;color:#a16207;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-left:8px;margin-top:2px}
+.person-body{padding:13px 16px}
+.ps{margin-bottom:11px}
+.ps-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:5px}
+.tag-row{display:flex;flex-wrap:wrap;gap:4px}
+.tag{background:var(--accent-light);color:var(--brand);font-size:11px;padding:3px 7px;border-radius:4px;font-weight:500}
+.tag.genius{background:#d1fae5;color:#065f46}
+.tag.comp{background:#dbeafe;color:#1e40af}
+.tag.frust{background:#fee2e2;color:#991b1b}
+.wg-rows{display:flex;flex-direction:column;gap:4px}
+.wg-r{display:flex;gap:6px;align-items:center;font-size:11px}
+.wg-lbl{color:var(--text-3);min-width:82px;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.pfs-toggle{width:100%;background:var(--bg);border:none;border-top:1px solid var(--border);padding:9px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;color:var(--text-2);font-size:11px;font-weight:600;font-family:inherit;text-transform:uppercase;letter-spacing:.05em}
+.pfs-toggle:hover{background:#e8edf7}
+.pfs-toggle .arr{font-size:10px;transition:transform .2s}
+.pfs-toggle.open .arr{transform:rotate(180deg)}
+.pfs-body{display:none;padding:13px 16px;border-top:1px dashed var(--border)}
+.pfs-body.open{display:block}
+.pfs-grp{margin-bottom:11px}
+.pfs-grp-title{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.pfs-item{font-size:12px;color:#4b5563;padding-left:12px;position:relative;margin-bottom:3px}
+.pfs-item::before{content:'•';position:absolute;left:2px;color:var(--border)}
+
+/* PRODUCTS */
+.product-section{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:24px;overflow:hidden}
+.product-hdr{padding:22px 26px;color:white;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+.product-name{font-size:20px;font-weight:700;margin-bottom:4px}
+.product-pm{font-size:12px;opacity:.85}
+.value-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.value-tag{background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.28);font-size:11px;padding:3px 9px;border-radius:20px}
+.product-body{padding:24px 26px}
+.prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px}
+@media(max-width:640px){.prod-grid{grid-template-columns:1fr}}
+.pf-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:7px}
+.pf-val{font-size:13px;color:#374151;line-height:1.65}
+.prod-list{list-style:none}
+.prod-list li{padding:4px 0 4px 14px;position:relative;font-size:13px;color:#374151;border-bottom:1px solid var(--bg)}
+.prod-list li:last-child{border-bottom:none}
+.prod-list li::before{content:'•';position:absolute;left:2px;color:var(--accent)}
+.brand-promise{background:var(--accent-light);border-left:3px solid var(--accent);padding:13px 16px;border-radius:0 8px 8px 0;font-size:13px;font-style:italic;color:var(--brand);line-height:1.65;margin-bottom:18px}
+.prod-links{display:flex;flex-wrap:wrap;gap:8px;padding-top:18px;border-top:1px solid var(--border)}
+.prod-link{padding:6px 13px;border-radius:6px;background:var(--accent-light);color:var(--brand);font-size:12px;font-weight:600;text-decoration:none;border:1px solid #c7ddf4;transition:background .15s}
+.prod-link:hover{background:#d8eaf8}
+
+/* PROCESSES (step-by-step) */
+.proc-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.proc-hdr{padding:20px 24px 16px;border-bottom:1px solid var(--border)}
+.proc-name{font-size:17px;font-weight:700;color:var(--brand);margin-bottom:8px}
+.proc-meta{display:flex;flex-wrap:wrap;gap:16px}
+.proc-meta-item{font-size:12px;color:var(--text-2);display:flex;gap:5px;align-items:center}
+.proc-meta-item strong{color:var(--text);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.proc-body{padding:20px 24px;display:grid;grid-template-columns:1fr 300px;gap:28px}
+@media(max-width:680px){.proc-body{grid-template-columns:1fr}}
+.proc-desc{font-size:13px;color:#374151;line-height:1.72}
+.proc-steps-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:12px}
+.proc-steps{display:flex;flex-direction:column;gap:8px}
+.proc-step{display:flex;gap:10px;align-items:flex-start}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--brand);color:white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.step-txt{font-size:13px;color:#374151;line-height:1.5}
+.proc-footer{padding:14px 24px;border-top:1px solid var(--border);background:var(--bg)}
+.proc-link{display:inline-flex;align-items:center;gap:5px;padding:7px 15px;border-radius:6px;background:var(--brand);color:white;font-size:12px;font-weight:600;text-decoration:none;transition:background .15s}
+.proc-link:hover{background:#16306e}
+
+/* TOOLS */
+.tool-section{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px;overflow:hidden;display:grid;grid-template-columns:200px 1fr}
+@media(max-width:640px){.tool-section{grid-template-columns:1fr}}
+.tool-img{background:var(--bg);border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;min-height:160px;overflow:hidden}
+.tool-img img{width:100%;height:100%;object-fit:cover}
+.tool-img-ph{color:var(--text-3);font-size:12px;text-align:center;padding:16px}
+.tool-body{padding:20px 24px}
+.tool-name{font-size:16px;font-weight:700;color:var(--brand);margin-bottom:8px}
+.tool-desc{font-size:13px;color:#374151;line-height:1.7;margin-bottom:14px}
+.tool-link{display:inline-block;padding:6px 14px;border-radius:6px;background:var(--brand);color:white;font-size:12px;font-weight:600;text-decoration:none;transition:background .15s}
+.tool-link:hover{background:#16306e}
+
+/* CULTURE */
+.culture-section{margin-bottom:32px}
+.culture-sec-hdr{font-size:16px;font-weight:700;color:var(--brand);padding-bottom:10px;border-bottom:2px solid var(--accent);margin-bottom:16px}
+.norms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.norm-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:16px 18px;border-left:3px solid var(--accent)}
+.norm-title{font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px}
+.norm-desc{font-size:12px;color:#4b5563;line-height:1.65}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">GDS <span>Product Team</span></div>
+  <div class="nav-links" id="nav-links" style="display:none">
+    <button class="nav-link active" onclick="showPage('home')">Home</button>
+    <button class="nav-link" onclick="showPage('team')">Team</button>
+    <button class="nav-link" onclick="showPage('products')">Products</button>
+    <button class="nav-link" onclick="showPage('processes')">Processes</button>
+    <button class="nav-link" onclick="showPage('tools')">Tools</button>
+    <button class="nav-link" onclick="showPage('culture')">Culture &amp; Norms</button>
+  </div>
+  <div class="nav-right">
+    <label for="file-update" class="btn-load" id="update-btn" style="display:none">Update Data</label>
+    <input type="file" id="file-update" accept=".xlsx" style="display:none">
+  </div>
+</nav>
+
+<!-- Upload Screen -->
+<div id="upload-screen">
+  <div class="upload-icon">📋</div>
+  <h1>GDS Product Team</h1>
+  <p>Load your <strong>data.xlsx</strong> to get started. Your data is saved locally so you only need to do this once.</p>
+  <label for="file-input" class="btn-primary">Load Spreadsheet</label>
+  <input type="file" id="file-input" accept=".xlsx" style="display:none">
+  <p class="upload-hint">When content changes, click "Update Data" in the nav to reload.</p>
+</div>
+
+<!-- Main Content -->
+<div id="main">
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="page-hero">
+      <div class="page-hero-inner">
+        <h1>GDS Product Team</h1>
+        <p id="home-sub">Central reference for the team and the products we build.</p>
+      </div>
+    </div>
+    <div class="container">
+      <div id="home-desc" class="home-desc"></div>
+      <div class="section-label" style="margin-bottom:14px">Quick Navigation</div>
+      <div class="dir-grid" id="dir-grid">
+        <div class="dir-card" onclick="showPage('team')"><div class="dir-icon">👥</div><div class="dir-title">Team</div><div class="dir-desc">Profiles, working styles, strengths, and development goals.</div></div>
+        <div class="dir-card" onclick="showPage('products')"><div class="dir-icon">📱</div><div class="dir-title">Products</div><div class="dir-desc">Vision, goals, personas, and brand details for all four products.</div></div>
+        <div class="dir-card" onclick="showPage('processes')"><div class="dir-icon">🔄</div><div class="dir-title">Processes</div><div class="dir-desc">Sprint cycles, backlog refinement, PFS, and how we work.</div></div>
+        <div class="dir-card" onclick="showPage('tools')"><div class="dir-icon">🛠️</div><div class="dir-title">Tools</div><div class="dir-desc">The platforms and software the team uses every day.</div></div>
+        <div class="dir-card" onclick="showPage('culture')"><div class="dir-icon">🤝</div><div class="dir-title">Culture &amp; Norms</div><div class="dir-desc">Team agreements, working principles, and shared values.</div></div>
+      </div>
+      <div class="section-label" style="margin-bottom:14px">Frequently Asked Questions</div>
+      <div class="faq-list" id="faq-list"></div>
+    </div>
+  </div>
+
+  <!-- TEAM -->
+  <div class="page" id="page-team">
+    <div class="page-hero"><div class="page-hero-inner"><h1>Team</h1><p>Profiles, strengths, working styles, and development goals for every team member.</p></div></div>
+    <div class="container">
+      <div class="team-controls">
+        <input class="search-input" id="team-search" placeholder="Search by name or role..." oninput="filterTeam(this.value)">
+      </div>
+      <div class="team-grid" id="team-grid"></div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div class="page" id="page-products">
+    <div class="page-hero"><div class="page-hero-inner"><h1>Products</h1><p>Vision, goals, personas, and brand details for all four GDS products.</p></div></div>
+    <div class="container" id="products-container"></div>
+  </div>
+
+  <!-- PROCESSES -->
+  <div class="page" id="page-processes">
+    <div class="page-hero"><div class="page-hero-inner"><h1>Processes</h1><p>The rhythms and procedures that guide how the GDS Product Team operates.</p></div></div>
+    <div class="container" id="processes-container"></div>
+  </div>
+
+  <!-- TOOLS -->
+  <div class="page" id="page-tools">
+    <div class="page-hero"><div class="page-hero-inner"><h1>Tools</h1><p>The platforms, software, and systems the team uses every day.</p></div></div>
+    <div class="container" id="tools-container"></div>
+  </div>
+
+  <!-- CULTURE & NORMS -->
+  <div class="page" id="page-culture">
+    <div class="page-hero"><div class="page-hero-inner"><h1>Culture &amp; Norms</h1><p>The agreements, principles, and values that shape how we work and treat one another.</p></div></div>
+    <div class="container" id="culture-container"></div>
+  </div>
+
+</div>
+
+<script>
+let appData = null;
+const STORAGE_KEY = 'gds_site_v2';
+
+// NAVIGATION
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => {
+    const t = l.textContent.toLowerCase().replace(/[^a-z]/g,'');
+    if (t === name || (name === 'culture' && t.includes('culture'))) l.classList.add('active');
+  });
+  window.scrollTo(0, 0);
+}
+
+// DATA LOADING
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const parsed = parseWorkbook(wb);
+      appData = parsed;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch(err) {}
+      launchApp();
+    } catch(err) { alert('Could not read spreadsheet: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseWorkbook(wb) {
+  const r = {};
+  if (wb.Sheets['home']) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets['home'], { header: ['key','value'] });
+    const h = {};
+    rows.forEach(row => { if (row.key && row.key !== 'key') h[row.key] = row.value || ''; });
+    r.home = h;
+  }
+  ['team','products','processes','tools','culture'].forEach(s => {
+    if (wb.Sheets[s]) r[s] = XLSX.utils.sheet_to_json(wb.Sheets[s]);
+  });
+  return r;
+}
+
+function loadFromStorage() {
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) { appData = JSON.parse(s); return true; } } catch(e) {}
+  return false;
+}
+
+function launchApp() {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+  document.getElementById('nav-links').style.display = 'flex';
+  document.getElementById('update-btn').style.display = 'block';
+  renderAll();
+}
+
+// RENDER ALL
+function renderAll() {
+  if (!appData) return;
+  renderHome(); renderTeam(); renderProducts();
+  renderProcesses(); renderTools(); renderCulture();
+}
+
+// HOME
+function renderHome() {
+  const h = appData.home || {};
+  document.getElementById('home-desc').textContent = h.site_description || '';
+  if (h.site_subtitle) document.getElementById('home-sub').textContent = h.site_subtitle;
+  const faqEl = document.getElementById('faq-list');
+  faqEl.innerHTML = '';
+  let i = 1;
+  while (h['faq_' + i + '_q']) {
+    const item = document.createElement('div');
+    item.className = 'faq-item';
+    item.innerHTML = `<button class="faq-q" onclick="toggleAccordion(this)"><span>${esc(h['faq_'+i+'_q'])}</span><span class="arr">▾</span></button><div class="faq-a">${esc(h['faq_'+i+'_a']||'')}</div>`;
+    faqEl.appendChild(item);
+    i++;
+  }
+  if (i === 1) faqEl.innerHTML = '<div class="empty-state">No FAQs yet. Edit the home sheet in data.xlsx.</div>';
+}
+
+function toggleAccordion(btn) {
+  btn.classList.toggle('open');
+  btn.nextElementSibling.classList.toggle('open');
+}
+
+// TEAM
+function renderTeam() {
+  const grid = document.getElementById('team-grid');
+  grid.innerHTML = '';
+  const people = appData.team || [];
+  if (!people.length) { grid.innerHTML = '<div class="empty-state">No team members found. Add rows to the team sheet.</div>'; return; }
+  people.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'person-card';
+    card.dataset.search = (p.name + ' ' + p.role + ' ' + (p.location||'')).toLowerCase();
+    const strengths = [p.strength_1,p.strength_2,p.strength_3,p.strength_4,p.strength_5].filter(Boolean);
+    const cmos = [p.cmo_1,p.cmo_2,p.cmo_3,p.cmo_4,p.cmo_5].filter(Boolean);
+    const pdps = [p.pdp_1,p.pdp_2,p.pdp_3].filter(Boolean);
+    const hasPFS = cmos.length || pdps.length || p.kda;
+    card.innerHTML = `
+      <div class="person-hdr">
+        <div>
+          <div class="person-name">${esc(p.name||'')}</div>
+          <div class="person-role">${esc(p.role||'')}</div>
+          <div class="person-loc">${esc(p.location||'')}</div>
+        </div>
+        ${p.dessert?`<div class="dessert-tag">🍰 ${esc(p.dessert)}</div>`:''}
+      </div>
+      <div class="person-body">
+        ${p.working_style?`<div class="ps"><div class="ps-lbl">Working Style</div><div style="font-size:12px;color:#4b5563;line-height:1.5">${esc(p.working_style)}</div></div>`:''}
+        ${strengths.length?`<div class="ps"><div class="ps-lbl">Strengths</div><div class="tag-row">${strengths.map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div></div>`:''}
+        ${(p.wg_geniuses||p.wg_competencies||p.wg_frustrations)?`
+          <div class="ps"><div class="ps-lbl">Working Genius</div>
+          <div class="wg-rows">
+            ${p.wg_geniuses?`<div class="wg-r"><span class="wg-lbl">Geniuses</span><span class="tag genius">${esc(p.wg_geniuses)}</span></div>`:''}
+            ${p.wg_competencies?`<div class="wg-r"><span class="wg-lbl">Competencies</span><span class="tag comp">${esc(p.wg_competencies)}</span></div>`:''}
+            ${p.wg_frustrations?`<div class="wg-r"><span class="wg-lbl">Frustrations</span><span class="tag frust">${esc(p.wg_frustrations)}</span></div>`:''}
+          </div></div>`:''}
+      </div>
+      ${hasPFS?`
+        <button class="pfs-toggle" onclick="toggleAccordion(this)"><span>CMOs, PDPs &amp; KDA</span><span class="arr">▾</span></button>
+        <div class="pfs-body">
+          ${cmos.length?`<div class="pfs-grp"><div class="pfs-grp-title">CMOs</div>${cmos.map(c=>`<div class="pfs-item">${esc(c)}</div>`).join('')}</div>`:''}
+          ${pdps.length?`<div class="pfs-grp"><div class="pfs-grp-title">PDPs</div>${pdps.map(c=>`<div class="pfs-item">${esc(c)}</div>`).join('')}</div>`:''}
+          ${p.kda?`<div class="pfs-grp"><div class="pfs-grp-title">KDA</div><div class="pfs-item">${esc(p.kda)}</div></div>`:''}
+        </div>`:''}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function filterTeam(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.person-card').forEach(c => c.classList.toggle('hidden', !!q && !c.dataset.search.includes(q)));
+}
+
+// PRODUCTS
+function renderProducts() {
+  const el = document.getElementById('products-container');
+  el.innerHTML = '';
+  const prods = appData.products || [];
+  if (!prods.length) { el.innerHTML = '<div class="empty-state">No products found. Add rows to the products sheet.</div>'; return; }
+  prods.forEach(p => {
+    const color = p.color || '#1F3A8C';
+    const goals = [p.goal_1,p.goal_2,p.goal_3,p.goal_4].filter(Boolean);
+    const personas = [p.persona_1,p.persona_2,p.persona_3].filter(Boolean);
+    const values = [p.value_1,p.value_2,p.value_3,p.value_4,p.value_5].filter(Boolean);
+    const links = [];
+    for (let i=1;i<=6;i++) if (p['link_'+i+'_label']&&p['link_'+i+'_url']) links.push({l:p['link_'+i+'_label'],u:p['link_'+i+'_url']});
+    if (p.style_guide_url) links.push({l:'Brand / Style Guide',u:p.style_guide_url});
+    const sec = document.createElement('div');
+    sec.className = 'product-section';
+    sec.innerHTML = `
+      <div class="product-hdr" style="background:${esc(color)}">
+        <div>
+          <div class="product-name">${esc(p.name||'')}</div>
+          ${p.pm?`<div class="product-pm">PM: ${esc(p.pm)}</div>`:''}
+          ${values.length?`<div class="value-tags">${values.map(v=>`<span class="value-tag">${esc(v)}</span>`).join('')}</div>`:''}
+        </div>
+      </div>
+      <div class="product-body">
+        <div class="prod-grid">
+          ${p.description?`<div><div class="pf-lbl">Description</div><div class="pf-val">${esc(p.description)}</div></div>`:''}
+          ${p.vision?`<div><div class="pf-lbl">Vision</div><div class="pf-val">${esc(p.vision)}</div></div>`:''}
+          ${goals.length?`<div><div class="pf-lbl">Goals</div><ul class="prod-list">${goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></div>`:''}
+          ${personas.length?`<div><div class="pf-lbl">Target Personas</div><ul class="prod-list">${personas.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></div>`:''}
+        </div>
+        ${p.brand_promise?`<div class="pf-lbl">Brand Promise</div><div class="brand-promise">${esc(p.brand_promise)}</div>`:''}
+        ${links.length?`<div class="prod-links">${links.map(l=>`<a href="${esc(l.u)}" target="_blank" class="prod-link">${esc(l.l)}</a>`).join('')}</div>`:''}
+      </div>
+    `;
+    el.appendChild(sec);
+  });
+}
+
+// PROCESSES (step-by-step)
+function renderProcesses() {
+  const el = document.getElementById('processes-container');
+  el.innerHTML = '';
+  const procs = appData.processes || [];
+  if (!procs.length) { el.innerHTML = '<div class="empty-state">No processes found. Add rows to the processes sheet.</div>'; return; }
+  procs.forEach(p => {
+    const steps = [];
+    for (let i=1;i<=10;i++) if (p['step_'+i]) steps.push(p['step_'+i]);
+    const card = document.createElement('div');
+    card.className = 'proc-card';
+    card.innerHTML = `
+      <div class="proc-hdr">
+        <div class="proc-name">${esc(p.name||'')}</div>
+        <div class="proc-meta">
+          ${p.cadence?`<div class="proc-meta-item"><strong>Cadence</strong>${esc(p.cadence)}</div>`:''}
+          ${p.owner?`<div class="proc-meta-item"><strong>Owner</strong>${esc(p.owner)}</div>`:''}
+        </div>
+      </div>
+      <div class="proc-body">
+        <div>
+          ${p.description?`<div class="proc-desc">${esc(p.description).replace(/\n/g,'<br>')}</div>`:''}
+        </div>
+        ${steps.length?`
+          <div>
+            <div class="proc-steps-label">Steps</div>
+            <div class="proc-steps">
+              ${steps.map((s,i)=>`<div class="proc-step"><div class="step-num">${i+1}</div><div class="step-txt">${esc(s)}</div></div>`).join('')}
+            </div>
+          </div>`:''}
+      </div>
+      ${p.link_url?`<div class="proc-footer"><a href="${esc(p.link_url)}" target="_blank" class="proc-link">${esc(p.link_label||'View Resource')}</a></div>`:''}
+    `;
+    el.appendChild(card);
+  });
+}
+
+// TOOLS
+function renderTools() {
+  const el = document.getElementById('tools-container');
+  el.innerHTML = '';
+  const tools = appData.tools || [];
+  if (!tools.length) { el.innerHTML = '<div class="empty-state">No tools found. Add rows to the tools sheet.</div>'; return; }
+  tools.forEach(t => {
+    const sec = document.createElement('div');
+    sec.className = 'tool-section';
+    sec.innerHTML = `
+      <div class="tool-img">
+        ${t.image_url?`<img src="${esc(t.image_url)}" alt="${esc(t.name||'')}">`:
+        `<div class="tool-img-ph">📷<br><small>Add image_url<br>in spreadsheet</small></div>`}
+      </div>
+      <div class="tool-body">
+        <div class="tool-name">${esc(t.name||'')}</div>
+        <div class="tool-desc">${esc(t.description||'')}</div>
+        ${t.link_url?`<a href="${esc(t.link_url)}" target="_blank" class="tool-link">${esc(t.link_label||'Open Tool')}</a>`:''}
+      </div>
+    `;
+    el.appendChild(sec);
+  });
+}
+
+// CULTURE & NORMS
+function renderCulture() {
+  const el = document.getElementById('culture-container');
+  el.innerHTML = '';
+  const items = appData.culture || [];
+  if (!items.length) { el.innerHTML = '<div class="empty-state">No norms found. Add rows to the culture sheet.</div>'; return; }
+  const grouped = {};
+  items.forEach(item => {
+    const sec = item.section || 'General';
+    if (!grouped[sec]) grouped[sec] = [];
+    grouped[sec].push(item);
+  });
+  Object.entries(grouped).forEach(([section, norms]) => {
+    const div = document.createElement('div');
+    div.className = 'culture-section';
+    div.innerHTML = `
+      <div class="culture-sec-hdr">${esc(section)}</div>
+      <div class="norms-grid">
+        ${norms.map(n => `
+          <div class="norm-card">
+            <div class="norm-title">${esc(n.title||'')}</div>
+            <div class="norm-desc">${esc(n.description||'')}</div>
+          </div>`).join('')}
+      </div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+// UTILS
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// INIT
+document.getElementById('file-input').addEventListener('change', e => handleFile(e.target.files[0]));
+document.getElementById('file-update').addEventListener('change', e => handleFile(e.target.files[0]));
+if (loadFromStorage()) launchApp();
+</script>
+</body>
+</html>
